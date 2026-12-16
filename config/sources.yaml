@@ -1,0 +1,184 @@
+# Data source registry.
+# status values:
+#   verified_url      – URL / identifier confirmed from the provider's own catalogue page (date in `verified_on`)
+#   resolved_runtime  – exact file URL is resolved at runtime through a documented catalogue API (CKAN, STAC, Zenodo)
+#   manual            – no machine-readable public access found; manual download documented
+# `download_tested` is set to true only after a successful end-to-end download in CI / locally.
+
+bfe_reservoir_storage:
+  title: "Füllungsgrad der Speicherseen, Sonntag 24h, Wochenbericht Speicherinhalt (ogd17)"
+  provider: Bundesamt für Energie BFE / SFOE
+  access: http
+  url: https://www.bfe-ogd.ch/ogd17/ogd17_fuellungsgrad_speicherseen.csv
+  ckan_api: https://ckan.opendata.swiss/api/3/action/package_search
+  ckan_name: enstat-fullungsgrad-der-speicherseen-sonntag-24h-wochenbericht-speicherinhalt
+  columns: "Datum (Monday 00:00 local = Sunday 24h), <Region>_speicherinhalt_gwh, <Region>_max_speicherinhalt_gwh; regions Wallis, Graubuenden, Tessin, UebrigCH, TotalCH"
+  temporal_coverage: 2000-01-03 – ongoing
+  licence: "opendata.swiss terms_by (commercial allowed, reference required)"
+  temporal_resolution: weekly (Sunday 24:00 local time)
+  spatial: Switzerland + 4 regions (Wallis, Graubünden, Tessin, Übrige Schweiz)
+  units: GWh energy content, % of maximum
+  status: verified_url
+  verified_on: 2026-12-16
+  download_tested: true
+
+bfe_weekly_electricity_balance:
+  title: "Wochenstatistik Elektrizitätsbilanz – Erzeugung und Abgabe elektrischer Energie (ogd51)"
+  provider: Bundesamt für Energie BFE / SFOE
+  access: http
+  url: https://www.bfe-ogd.ch/ogd51/ogd51_wochenstatistik_elektrizitaetsbilanz.csv
+  ckan_name: enstat-wochenstatistik-elektrizitatsbilanz-erzeugung-und-abgabe-elektrischer-energie-in-der-sch
+  licence: "opendata.swiss terms_by"
+  temporal_resolution: "one sample day per week (Wednesday) – NOT a weekly total"
+  temporal_coverage: 2003-01-01 – ongoing
+  units: GWh per day
+  status: verified_url
+  verified_on: 2026-12-16
+  download_tested: true
+
+bfe_monthly_electricity_balance:
+  title: "Elektrizitätsbilanz der Schweiz – Monatswerte (ogd35)"
+  provider: Bundesamt für Energie BFE / SFOE
+  access: http
+  url: https://www.bfe-ogd.ch/ogd35/ogd35_schweizerische_elektrizitaetsbilanz_monatswerte.csv
+  ckan_name: enstat-elektrizitatsbilanz-der-schweiz-monatswerte-csv
+  licence: "opendata.swiss terms_by"
+  temporal_resolution: monthly totals (full sums)
+  temporal_coverage: 2000-01 – ongoing (column 'Definitiv' = 0 marks provisional months)
+  units: GWh per month
+  columns: "Erzeugung_Laufwerk_GWh, Erzeugung_Speicherwerk_GWh, …, Verbrauch_Speicherpumpen_GWh; Landeserzeugung = Σ Erzeugung_*"
+  status: verified_url
+  verified_on: 2026-12-16
+  download_tested: true
+
+bfe_hydropower_plants_wasta:
+  title: "Statistik der Wasserkraftanlagen der Schweiz (WASTA)"
+  provider: Bundesamt für Energie BFE / SFOE
+  access: http
+  url: https://data.geo.admin.ch/ch.bfe.statistik-wasserkraftanlagen/statistik-wasserkraftanlagen/statistik-wasserkraftanlagen_2056.csv.zip
+  licence: "opendata.swiss terms_by"
+  crs: EPSG:2056
+  status: verified_url
+  verified_on: 2026-12-16
+  download_tested: false
+
+entsoe_generation_per_type:
+  title: "ENTSO-E Actual Generation per Production Type (16.1.B&C)"
+  provider: ENTSO-E Transparency Platform
+  access: rest
+  base_url: https://web-api.tp.entsoe.eu/api
+  params: { documentType: A75, processType: A16, in_Domain: 10YCH-SWISSGRIDZ }
+  psr_types: { B10: hydro_pumped_storage, B11: hydro_run_of_river, B12: hydro_reservoir }
+  credentials: ENTSOE_API_TOKEN
+  licence: "ENTSO-E Transparency Platform terms (attribution)"
+  temporal_resolution: hourly (Switzerland); UTC timestamps
+  status: verified_url
+  download_tested: false
+
+meteoswiss_smn:
+  title: "MeteoSwiss Open Data – automatic weather stations (SwissMetNet)"
+  provider: MeteoSwiss
+  access: stac
+  stac_collection: https://data.geo.admin.ch/api/stac/v1/collections/ch.meteoschweiz.ogd-smn
+  licence: "Open Data, source must be cited ('Source: MeteoSwiss')"
+  status: verified_url
+  verified_on: 2026-12-16
+  download_tested: false
+
+meteoswiss_smn_precip:
+  title: "MeteoSwiss Open Data – automatic precipitation stations"
+  provider: MeteoSwiss
+  access: stac
+  stac_collection: https://data.geo.admin.ch/api/stac/v1/collections/ch.meteoschweiz.ogd-smn-precip
+  licence: "Open Data, source must be cited"
+  status: verified_url
+  verified_on: 2026-12-16
+  download_tested: false
+
+meteoswiss_stac_root:
+  title: "FSDI STAC API root (collection discovery, e.g. gridded products, climate scenarios CH2025)"
+  provider: swisstopo FSDI / MeteoSwiss
+  access: stac
+  url: https://data.geo.admin.ch/api/stac/v1/collections
+  status: resolved_runtime
+  download_tested: false
+
+camels_ch:
+  title: "CAMELS-CH: hydro-meteorological time series and landscape attributes for 331 catchments"
+  provider: Eawag / University of Bern / WSL et al. (Höge et al., 2023)
+  access: zenodo
+  zenodo_record: 7784632          # resolves to the latest version (v0.9, record 15025258, 2025-03-14)
+  zenodo_files: ["camels_ch.zip", "camels_ch_data_description.pdf"]
+  doi_data: 10.5281/zenodo.7784632
+  doi_paper: 10.5194/essd-15-5755-2023
+  licence: CC BY 4.0
+  temporal_coverage: 1981-01-01 – 2020-12-31 (SWE from 1998-09-02)
+  temporal_resolution: daily
+  status: resolved_runtime
+  verified_on: 2026-12-16
+  download_tested: false
+
+hydroch_hourly:
+  title: "HydroCH – hourly discharge database for hydrological Switzerland (Kauzlaric et al., 2023)"
+  provider: University of Bern
+  access: zenodo
+  zenodo_record: 7691294
+  status: resolved_runtime
+  verified_on: 2026-12-16
+  download_tested: false
+
+bafu_stations:
+  title: "BAFU Basismessnetz – hydrometric stations (locations)"
+  provider: BAFU / FOEN
+  access: http
+  url: https://data.geo.admin.ch/ch.bafu.hydrologie-hydromessstationen/data.zip
+  status: verified_url
+  verified_on: 2026-12-16
+  download_tested: false
+
+bafu_data_platform:
+  title: "BAFU data platform – hydrological observations (monthly csv.gz, GraphQL)"
+  provider: BAFU / FOEN
+  access: http
+  landing: https://api.data-platform-stg.cloud.bafu.admin.ch/en/dataproduct-water-observations
+  note: "Host is a staging environment (-stg); file naming not documented on the landing page. Not used in the default pipeline until a production host is published."
+  status: manual
+  verified_on: 2026-12-16
+  download_tested: false
+
+glamos_massbalance:
+  title: "Swiss Glacier Mass Balance (release 2025)"
+  provider: GLAMOS – Glacier Monitoring Switzerland
+  access: http
+  url: https://doi.glamos.ch/data/massbalance/massbalance_2025_r2025.zip
+  doi: 10.18750/massbalance.2025.r2025
+  licence: CC BY 4.0
+  status: verified_url
+  verified_on: 2026-12-16
+  download_tested: false
+
+glamos_point_massbalance:
+  title: "Swiss Glacier Point Mass Balance Observations (release 2025)"
+  provider: GLAMOS
+  access: http
+  url: https://doi.glamos.ch/data/massbalance_point/massbalance_point_2025_r2025.zip
+  doi: 10.18750/massbalance.point.2025.r2025
+  licence: CC BY 4.0
+  status: verified_url
+  verified_on: 2026-12-16
+  download_tested: false
+
+slf_gcos_swe:
+  title: "GCOS SWE data from 11 stations in Switzerland"
+  provider: WSL Institute for Snow and Avalanche Research SLF (Marty, 2020)
+  access: ckan
+  ckan_api: https://www.envidat.ch/api/action/package_show
+  ckan_id: gcos-swe-data
+  landing: https://www.envidat.ch/#/metadata/gcos-swe-data
+  s3_bucket: https://zhc-c.s3.cloud.switch.ch/envidat-doi/
+  s3_prefix: 10.16904_15/data/GCOS/
+  licence: ODbL with Database Contents License (DbCL)
+  units: snow depth cm, SWE mm (biweekly manual measurements)
+  status: resolved_runtime
+  verified_on: 2026-12-16
+  download_tested: false

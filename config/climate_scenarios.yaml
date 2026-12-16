@@ -1,0 +1,34 @@
+# Two clearly separated scenario classes:
+#   projection  – derived from official scenario data (CH2018 / Hydro-CH2018 / CH2025) through delta change.
+#                 Deltas are READ FROM INGESTED DATA; no projection numbers are hardcoded here.
+#   sensitivity – manually defined perturbations for stress testing. They are NOT projections.
+
+reference_period: ["1991-01-01", "2020-12-31"]
+horizons:                     # climatological windows (30-year), never single calendar years
+  "2030": ["2016-01-01", "2045-12-31"]
+  "2035": ["2021-01-01", "2050-12-31"]
+  "2040": ["2026-01-01", "2055-12-31"]
+  "2050": ["2036-01-01", "2065-12-31"]
+  "2085": ["2070-01-01", "2099-12-31"]
+
+projection:
+  # Scenario families are kept separate (RCP in CH2018 vs. warming levels / SSP in CH2025).
+  families:
+    CH2018:
+      emission_scenarios: [RCP2.6, RCP4.5, RCP8.5]
+      reference_period_of_source: ["1981-01-01", "2010-12-31"]
+      delta_source: ingested            # filled by `python main.py download --source ch2018`
+    CH2025:
+      note: "Warming-level based; ingest via STAC collection discovery on data.geo.admin.ch"
+      delta_source: ingested
+  mapping_to_project_labels:
+    low_warming: { CH2018: RCP2.6 }
+    intermediate_warming: { CH2018: RCP4.5 }
+    high_warming: { CH2018: RCP8.5 }
+
+sensitivity:                  # stress tests – labelled "sensitivity" in every output
+  warm_dry:      { dT_C: 2.0, dP_rel: {DJF: 0.0, MAM: -0.05, JJA: -0.20, SON: -0.05} }
+  warm_wet:      { dT_C: 2.0, dP_rel: {DJF: 0.10, MAM: 0.05, JJA: 0.0,  SON: 0.05} }
+  low_snow_winter:  { dT_C_months: {11: 2.0, 12: 2.0, 1: 2.0, 2: 2.0, 3: 2.0}, dP_rel_months: {12: -0.3, 1: -0.3, 2: -0.3} }
+  high_snow_winter: { dT_C_months: {12: -1.0, 1: -1.0, 2: -1.0}, dP_rel_months: {12: 0.3, 1: 0.3, 2: 0.3} }
+  extreme_summer_drought: { dT_C_months: {6: 3.0, 7: 3.0, 8: 3.0}, dP_rel_months: {5: -0.5, 6: -0.6, 7: -0.6, 8: -0.6} }

@@ -1,0 +1,12 @@
+services:
+  pipeline:
+    build: .
+    command: ["python", "main.py", "run-all"]
+    env_file: [.env]
+    volumes: ["./data:/app/data", "./outputs:/app/outputs", "./reports:/app/reports"]
+    profiles: ["pipeline"]
+  api:
+    build: .
+    env_file: [.env]
+    ports: ["8000:8000"]
+    volumes: ["./data:/app/data", "./outputs:/app/outputs", "./reports:/app/reports"]

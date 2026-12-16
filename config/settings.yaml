@@ -1,0 +1,34 @@
+# Global settings. Every value here is an explicit, documented choice (see docs/assumptions.md).
+project:
+  name: swiss-hydrology
+  timezone_local: Europe/Zurich        # Source timestamps in local civil time are converted to UTC on ingestion
+  timezone_storage: UTC                # All interim/processed data are stored in UTC
+
+paths:
+  data_dir: data                       # overridable via SWISSHYDRO_DATA_DIR
+  outputs_dir: outputs
+  reports_dir: reports
+  duckdb_file: data/processed/swisshydro.duckdb
+
+periods:
+  historical_start: "1981-01-01"       # CAMELS-CH coverage begins 1981-01-01
+  preferred_focus_start: "2015-01-01"
+  reference_climate: ["1991-01-01", "2020-12-31"]   # WMO standard normal
+  hydrological_year_start_month: 10    # Swiss hydrological year: 1 Oct – 30 Sep
+  spinup_years: 3                      # model warm-up excluded from all statistics
+
+http:
+  timeout_s: 120
+  max_retries: 5
+  backoff_base_s: 2.0
+  min_interval_s: 0.5                  # polite rate limit between requests to the same host
+  user_agent: "swiss-hydrology-research/0.2 (+https://github.com/)"
+
+quality:
+  max_gap_days_interpolate: 0          # 0 = never fill gaps; gaps stay NaN and are reported
+  completeness_threshold_year: 0.95    # a year counts as complete only above this fraction
+  duplicate_policy: error              # duplicates in raw data are reported, never silently dropped
+
+energy:
+  weekly_flow_unit: MW                 # weekly energy flows are reported as mean power over the actual interval
+  report_energy_also_in: GWh

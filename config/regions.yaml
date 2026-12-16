@@ -1,0 +1,22 @@
+# Official BFE reservoir regions (ogd17). Maximum energy content is NOT hardcoded: it is read from the
+# data, because BFE updates it when operators report changed maximum lake levels / contents.
+regions:
+  - id: VS
+    name_de: Wallis
+    name_fr: Valais
+  - id: GR
+    name_de: Graubünden
+    name_fr: Grisons
+  - id: TI
+    name_de: Tessin
+    name_fr: Tessin
+  - id: OTHER
+    name_de: Übrige Schweiz
+    name_fr: Reste de la Suisse
+  - id: CH
+    name_de: Schweiz total
+    name_fr: Total Suisse
+
+# Regional generation is NOT published at weekly resolution (ENTSO-E and BFE ogd51 are national).
+# Regional natural inflows are therefore only produced as model-based estimates (see docs/scientific_methodology.md §4).
+regional_generation_available: false

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swiss Hydrology & Hydropower</title>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+  :root { --bg:#ffffff; --fg:#1b1f24; --muted:#5b6470; --card:#f5f7f9; --line:#dde2e7;
+          --rain:#1f6fd1; --snow:#8cc4f2; --ice:#1fb5a8; --unc:#9aa1a9; --obs:#1b1f24; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111418; --fg:#e7eaee; --muted:#9aa4b0; --card:#1a1f25; --line:#2a3139; --obs:#e7eaee; }
+  }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:16px 24px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  nav a { color:var(--muted); margin-right:14px; text-decoration:none; cursor:pointer; }
+  nav a.active { color:var(--fg); font-weight:600; }
+  main { padding:16px 24px; max-width:1300px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:16px; }
+  .muted { color:var(--muted); }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td, th { border-bottom:1px solid var(--line); padding:4px 8px; text-align:left; }
+  .badge { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; border:1px solid var(--line); }
+  .ok { color:#2e8b57; } .warn { color:#c07a00; } .err { color:#c0392b; }
+  .plot { width:100%; height:420px; }
+  select, input { background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:3px 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Swiss Hydrology & Hydropower</h1>
+  <nav id="nav"></nav>
+</header>
+<main id="main"></main>
+<script>
+// Minimal dashboard: every value is fetched from the API (no embedded data).
+const PAGES = {
+  "Overview": overview, "Reservoir inflows": inflows, "Trends": trends, "Where does the water come from?": sources,
+  "Model performance": performance, "Data & methodology": methodology,
+};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const layout = (t, y) => ({ title:{text:t, font:{size:14}}, paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)",
+  font:{color:css("--fg")}, yaxis:{title:y, gridcolor:css("--line")}, xaxis:{gridcolor:css("--line")},
+  margin:{l:60,r:20,t:40,b:40}, legend:{orientation:"h"} });
+async function j(u){ const r = await fetch(u); if(!r.ok) throw new Error(await r.text()); return r.json(); }
+function el(h){ const d=document.createElement("div"); d.innerHTML=h; return d.firstElementChild; }
+function card(title, inner){ return el(`<div class="card"><h3 style="margin-top:0">${title}</h3>${inner||""}</div>`); }
+function missing(name, status){ const s = (status.steps||{}); return `<p class="warn">Dataset <code>${name}</code> not available yet. `+
+  `See status below (no placeholder values are shown).</p>`; }
+
+async function overview(m){
+  const st = await j("/api/status"), ds = await j("/api/datasets");
+  const rows = (o)=>Object.entries(o).map(([k,v])=>`<tr><td>${k}</td><td class="${v.status==="ok"?"ok":(v.status==="error"?"err":"warn")}">${v.status}</td><td class="muted">${(v.detail||"").slice(0,200)}</td><td class="muted">${v.at||""}</td></tr>`).join("");
+  m.append(card("Data sources", `<table><tr><th>source</th><th>status</th><th>detail</th><th>last attempt</th></tr>${rows(st.sources)||"<tr><td colspan=4>pipeline not run</td></tr>"}</table>`));
+  m.append(card("Pipeline steps", `<table><tr><th>step</th><th>status</th><th>detail</th><th>at</th></tr>${rows(st.steps)||"<tr><td colspan=4>pipeline not run</td></tr>"}</table>`));
+  m.append(card("Processed datasets", `<table><tr><th>name</th><th>rows</th><th>data status</th><th>export</th></tr>${ds.map(d=>`<tr><td>${d.name}</td><td>${d.rows}</td><td>${(d.data_status||[]).map(x=>`<span class="badge">${x}</span>`).join(" ")}</td><td><a href="/api/data/${d.name}?format=csv">CSV</a> · <a href="/api/data/${d.name}?format=parquet">Parquet</a></td></tr>`).join("")||"<tr><td colspan=4>none yet</td></tr>"}</table>`));
+  try {
+    const s = await j("/api/data/reservoir_storage");
+    const div = el('<div class="plot"></div>'); m.append(card("Reservoir storage by BFE region (observed, BFE ogd17)")).append(div);
+    const regions = [...new Set(s.data.map(r=>r.region))];
+    Plotly.newPlot(div, regions.map(r=>({x:s.data.filter(d=>d.region===r).map(d=>d.timestamp_utc), y:s.data.filter(d=>d.region===r).map(d=>d.storage_gwh), name:r, mode:"lines"})), layout("", "GWh"), {responsive:true});
+  } catch(e){ m.append(card("Reservoir storage", missing("reservoir_storage", {}))); }
+}
+
+async function inflows(m){
+  let name = "natural_inflows_weekly_ch", label = "weekly (BFE storage + ENTSO-E)";
+  try { await j(`/api/data/${name}?limit=1`); } catch(e){ name = "natural_inflows_monthly_ch"; label = "monthly (BFE ogd17 storage + ogd35 generation/pumping)"; }
+  try {
+    const d = (await j(`/api/data/${name}`)).data;
+    const x = d.map(r=>r.t0);
+    const div = el('<div class="plot"></div>'); m.append(card(`Reconstructed natural inflow energy, Switzerland – ${label}`, '<p class="muted">Mean MW over each interval. Band = 5–95 % Monte Carlo range (round-trip efficiency, coverage, storage interpolation). Negative values are shown, not clipped. Data status: reconstructed.</p>')).append(div);
+    Plotly.newPlot(div, [
+      {x, y:d.map(r=>r.I_mw_p95), mode:"lines", line:{width:0}, showlegend:false, hoverinfo:"skip"},
+      {x, y:d.map(r=>r.I_mw_p05), mode:"lines", fill:"tonexty", fillcolor:"rgba(31,111,209,0.2)", line:{width:0}, name:"5–95 %"},
+      {x, y:d.map(r=>r.I_mw_central), mode:"lines", name:"central estimate", line:{color:css("--rain")}},
+      {x, y:d.map(r=>r.dS_mw), mode:"lines", name:"storage change", line:{dash:"dot", color:css("--unc")}},
+    ], layout("", "MW"), {responsive:true});
+    const flagged = d.filter(r=>r.flags);
+    m.append(card(`Flagged weeks (${flagged.length})`, `<table><tr><th>week start</th><th>central MW</th><th>flags</th></tr>${flagged.slice(0,200).map(r=>`<tr><td>${r.t0}</td><td>${r.I_mw_central?.toFixed(0)}</td><td class="muted">${r.flags}</td></tr>`).join("")}</table>`));
+  } catch(e){ m.append(card("Reservoir inflows", missing("natural_inflows_weekly_ch", {}))); }
+}
+
+async function sources(m){
+  let d;
+  try { d = (await j("/api/data/source_decomposition_monthly")).data; } catch(e){ m.append(card("Water-source decomposition", missing("source_decomposition_monthly", {}))); return; }
+  const ids = [...new Set(d.map(r=>r.gauge_id))];
+  const ctl = el(`<div class="card">Catchment <select id="gid">${ids.map(i=>`<option>${i}</option>`).join("")}</select>
+     &nbsp; Values <select id="mode"><option value="abs">absolute (mm/month)</option><option value="rel">relative (%)</option></select>
+     <p class="muted">Origin-based decomposition (Model B, behavioural-ensemble median, simulated). Rain = blue, snowmelt = light blue, glacier ice melt = turquoise, unclassified = grey.</p></div>`);
+  m.append(ctl); const div = el('<div class="plot"></div>'); m.append(div);
+  const draw = () => {
+    const g = d.filter(r=>r.gauge_id===ctl.querySelector("#gid").value), rel = ctl.querySelector("#mode").value==="rel";
+    const tags = [["rain","--rain"],["snowmelt","--snow"],["icemelt","--ice"],["unclassified","--unc"]];
+    const tot = g.map(r=>tags.reduce((s,[t])=>s+(r[t+"_q50"]||0),0));
+    Plotly.newPlot(div, tags.map(([t,c])=>({x:g.map(r=>r.month), y:g.map((r,i)=>rel? 100*(r[t+"_q50"]||0)/(tot[i]||1) : r[t+"_q50"]), name:t, stackgroup:"one", line:{width:0.5,color:css(c)}, fillcolor:css(c)})), layout("", rel?"%":"mm per month"), {responsive:true});
+  };
+  ctl.querySelectorAll("select").forEach(s=>s.onchange=draw); draw();
+}
+
+async function trends(m){
+  try {
+    const d = (await j("/api/data/trend_summary")).data;
+    const sets = [...new Set(d.map(r=>r.dataset))];
+    sets.forEach(ds => {
+      const rows = d.filter(r=>r.dataset===ds);
+      m.append(card(ds, `<table><tr><th>entity</th><th>variable</th><th>years</th><th>Sen slope / decade (95 % CI)</th><th>verdict</th></tr>${rows.map(r=>`<tr><td>${r.entity}</td><td>${r.variable}</td><td>${r.first_year}–${r.last_year} (n=${r.n_years})</td><td>${(+r.sen_slope_per_decade).toPrecision(3)} (${(+r.slope_ci_low_per_decade).toPrecision(3)} … ${(+r.slope_ci_high_per_decade).toPrecision(3)}) ${r.unit}</td><td class="${r.verdict.startsWith("significant")?"ok":"muted"}">${r.verdict}</td></tr>`).join("")}</table>`));
+    });
+  } catch(e){ m.append(card("Trends", missing("trend_summary", {}))); }
+}
+
+async function performance(m){
+  try {
+    const d = (await j("/api/data/model_performance")).data;
+    const cols = ["gauge_id","regime","hypsometry","cal_kge","val_kge","val_nse","val_pbias","val_peak_timing_error_d","n_behavioural"];
+    m.append(card("Calibration / validation (split-sample)", `<table><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr>${d.map(r=>`<tr>${cols.map(c=>`<td>${typeof r[c]==="number"? r[c].toFixed(2): (r[c]??"–")}</td>`).join("")}</tr>`).join("")}</table>`));
+  } catch(e){ m.append(card("Model performance", missing("model_performance", {}))); }
+}
+
+async function methodology(m){
+  const reps = await j("/api/reports");
+  m.append(card("Reports", reps.map(r=>`<a href="/api/reports/${r}" target="_blank">${r}</a>`).join(" · ") || "none yet – run <code>python main.py report</code>"));
+  m.append(card("Documentation", `<p>Methodology, assumptions and limitations are in the repository under <code>docs/</code>.</p>`));
+}
+
+function go(name){
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("active", a.textContent===name));
+  const m = document.getElementById("main"); m.innerHTML=""; PAGES[name](m).catch(e=>m.append(card("Error", `<pre>${e}</pre>`)));
+}
+const nav = document.getElementById("nav");
+Object.keys(PAGES).forEach(n=>{ const a=document.createElement("a"); a.textContent=n; a.onclick=()=>go(n); nav.append(a); });
+go("Overview");
+</script>
+</body>
+</html>

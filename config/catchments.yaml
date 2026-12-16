@@ -1,0 +1,21 @@
+# Catchment selection is rule-based on CAMELS-CH attributes rather than a hand-typed list of IDs,
+# so that no station number has to be asserted without verification.
+selection:
+  source: camels_ch
+  require_inside_switzerland: true
+  min_years_complete: 20
+  min_area_km2: 10
+  exclude_water_body_types: [lake]   # lake outlets are dominated by lake storage/regulation
+  # Regime classes derived from CAMELS-CH static attributes (glacier fraction, mean elevation)
+  regimes:
+    glacier_influenced: { glacier_fraction_min: 0.10 }
+    snow_dominated:     { glacier_fraction_max: 0.10, mean_elevation_min: 1500 }
+    mixed:              { glacier_fraction_max: 0.02, mean_elevation_min: 900, mean_elevation_max: 1500 }
+    rain_dominated:     { glacier_fraction_max: 0.0,  mean_elevation_max: 900 }
+  per_regime: 3                       # catchments per regime, chosen to maximise geographic spread
+  # Human influence: catchments flagged in CAMELS-CH human-impact attributes (reservoir/hydropower/
+  # transfer) are kept in a separate "influenced" group and never used for calibration of natural processes.
+  exclude_influenced_from_calibration: true
+
+# Optional explicit additions (BAFU station numbers). Each entry must cite where the ID was verified.
+explicit: []

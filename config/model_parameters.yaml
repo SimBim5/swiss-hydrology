@@ -1,0 +1,45 @@
+# HBV-inspired model (Model B). Bounds follow commonly used HBV-light ranges (Seibert & Vis, 2012)
+# and are treated as calibration priors, not as facts. Units: mm, °C, d.
+hbv:
+  elevation_band_width_m: 200
+  temperature_lapse_rate: -0.0065     # °C m-1, fixed (standard atmosphere); sensitivity-tested
+  precip_gradient: 0.0005             # fractional increase per m above reference; calibrated within bounds
+  parameters:
+    TT:      { init: 0.0,   min: -2.0,  max: 2.0,   unit: "°C",        desc: "threshold temperature rain/snow (centre of transition)" }
+    TTI:     { init: 2.0,   min: 0.5,   max: 4.0,   unit: "°C",        desc: "width of rain/snow transition interval" }
+    CFMAX:   { init: 3.5,   min: 1.0,   max: 8.0,   unit: "mm °C-1 d-1", desc: "degree-day factor snow" }
+    CFGLAC:  { init: 1.5,   min: 1.0,   max: 2.5,   unit: "-",         desc: "ice degree-day factor as multiple of CFMAX" }
+    SFCF:    { init: 1.0,   min: 0.6,   max: 1.4,   unit: "-",         desc: "snowfall correction factor" }
+    PCALT:   { init: 0.0005, min: 0.0,  max: 0.0015, unit: "m-1",      desc: "precipitation increase per m elevation" }
+    CFR:     { init: 0.05,  min: 0.0,   max: 0.1,   unit: "-",         desc: "refreezing coefficient" }
+    CWH:     { init: 0.1,   min: 0.0,   max: 0.2,   unit: "-",         desc: "water holding capacity of snow" }
+    FC:      { init: 200.0, min: 50.0,  max: 500.0, unit: "mm",        desc: "field capacity" }
+    LP:      { init: 0.7,   min: 0.3,   max: 1.0,   unit: "-",         desc: "soil moisture fraction for potential ET" }
+    BETA:    { init: 2.0,   min: 1.0,   max: 6.0,   unit: "-",         desc: "shape coefficient recharge" }
+    PERC:    { init: 1.5,   min: 0.0,   max: 6.0,   unit: "mm d-1",    desc: "percolation upper -> lower zone" }
+    UZL:     { init: 20.0,  min: 0.0,   max: 70.0,  unit: "mm",        desc: "threshold for quick flow" }
+    K0:      { init: 0.3,   min: 0.1,   max: 0.6,   unit: "d-1",       desc: "recession quick flow" }
+    K1:      { init: 0.1,   min: 0.01,  max: 0.3,   unit: "d-1",       desc: "recession upper zone" }
+    K2:      { init: 0.02,  min: 0.001, max: 0.1,   unit: "d-1",       desc: "recession lower zone (baseflow)" }
+    MAXBAS:  { init: 2.0,   min: 1.0,   max: 6.0,   unit: "d",         desc: "triangular routing base" }
+
+  pet:
+    method: hamon_oudin_switch         # Oudin et al. (2005) if radiation proxy available, else Hamon
+  glacier:
+    volume_area_c: 0.034               # km^(3-2γ); Bahr et al. (1997) scaling, used only for initial ice volume
+    volume_area_gamma: 1.375
+    min_thickness_m: 0.0
+    area_update: annual_end_of_hydrological_year
+
+calibration:
+  objective: kge                       # Kling–Gupta efficiency (Gupta et al., 2009)
+  secondary_objectives: [log_nse, seasonal_volume_error]
+  optimizer: differential_evolution
+  maxiter: 25
+  popsize: 10
+  seed: 42
+  behavioural_threshold_kge: 0.6       # GLUE-style behavioural set for equifinality / uncertainty
+  n_behavioural_keep: 50
+  split:
+    calibration: ["1984-10-01", "2004-09-30"]
+    validation:  ["2004-10-01", "2020-09-30"]
