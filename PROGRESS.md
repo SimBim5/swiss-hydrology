@@ -10,7 +10,7 @@
   estimates). Hydrological years 2001–2026: mean 18.6 TWh. Lowest: 2006 (15.1), 2026 (15.1, 9 provisional
   months), 2022 (15.3). Highest: 2024 (24.0), 2001 (23.2). No significant trend in annual, winter-half or
   summer-half inflow (Hamed–Rao / TFPW). Pumping rises significantly (+1.3 TWh/decade).
-- **Trends**: max SWE shows significant decreases at 5 of 11 SLF GCOS stations. 12 of 14 long GLAMOS series
+- **Trends**: max SWE shows significant decreases at 5 of 11 SLF GCOS stations. 11 of 14 long GLAMOS series
   show significantly more negative mass balance. CAMELS-CH 1981–2020: Massa (60 % glacier) shows significant
   increases of annual and JJA discharge; Alpbach (22 % glacier) shows significant JJA decreases (change point
   2003); Berninabach and Reuss show significant DJF increases.
